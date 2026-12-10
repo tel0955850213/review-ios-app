@@ -58,6 +58,11 @@ type Project struct {
 	Deps                      map[string]bool // lower-cased dependency names
 	XcodegenYML               map[string]any
 	ExpoPlugins               map[string]map[string]any // plugin name → options (Expo only)
+	XcodeCloud                bool                      // xcshareddata/xcodecloud or ci_scripts/ci_*.sh present
+	CIScripts                 []string                  // ci_scripts/ci_*.sh, relative to Root
+	Workspaces                []string                  // *.xcworkspace folders (not the one inside .xcodeproj)
+	Podfiles                  []string                  // Podfile paths
+	Git                       *GitInfo                  // nil outside a git repo
 	Source                    *source.Index
 	Diagnostics               []string
 }
@@ -128,10 +133,31 @@ func Load(path string, ignore []string) (*Project, error) {
 	p.loadExpo()
 	p.loadDeps(files)
 	p.loadPrivacyManifests(files.manifests)
+	for _, f := range files.ciScripts {
+		p.CIScripts = append(p.CIScripts, p.rel(f))
+	}
+	for _, f := range files.workspaces {
+		p.Workspaces = append(p.Workspaces, p.rel(f))
+	}
+	for _, f := range files.podfiles {
+		p.Podfiles = append(p.Podfiles, p.rel(f))
+	}
+	sort.Strings(p.CIScripts)
+	sort.Strings(p.Workspaces)
+	sort.Strings(p.Podfiles)
+	p.XcodeCloud = files.xcodeCloud || len(p.CIScripts) > 0
+	p.Git = loadGit(root)
+	if p.XcodeCloud && p.Git == nil {
+		p.diag("not a git repository: Xcode Cloud checks that need git were skipped")
+	}
 	return p, nil
 }
 
-type collected struct{ pbxproj, podLocks, resolved, manifests []string }
+type collected struct {
+	pbxproj, podLocks, resolved, manifests []string
+	ciScripts, workspaces, podfiles        []string
+	xcodeCloud                             bool
+}
 
 func skipDir(name string) bool {
 	return source.SkipDirs[name] || (strings.HasPrefix(name, ".") && name != ".")
@@ -185,9 +211,23 @@ func collect(root string, nested map[string]bool) collected {
 			if p != root && (skipDir(d.Name()) || nested[rel]) {
 				return filepath.SkipDir
 			}
+			if d.Name() == "xcodecloud" && filepath.Base(filepath.Dir(p)) == "xcshareddata" {
+				c.xcodeCloud = true
+			}
 			return nil
 		}
-		switch d.Name() {
+		name := d.Name()
+		if strings.HasPrefix(name, "ci_") && strings.HasSuffix(name, ".sh") && filepath.Base(filepath.Dir(p)) == "ci_scripts" {
+			c.ciScripts = append(c.ciScripts, p)
+		}
+		switch name {
+		case "contents.xcworkspacedata":
+			ws := filepath.Dir(p)
+			if strings.HasSuffix(ws, ".xcworkspace") && !strings.HasSuffix(filepath.Dir(ws), ".xcodeproj") {
+				c.workspaces = append(c.workspaces, ws)
+			}
+		case "Podfile":
+			c.podfiles = append(c.podfiles, p)
 		case "project.pbxproj":
 			c.pbxproj = append(c.pbxproj, p)
 		case "Podfile.lock":
