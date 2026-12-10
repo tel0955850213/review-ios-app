@@ -129,3 +129,18 @@ func TestRIA075PassesWhenScriptWritesEnv(t *testing.T) {
 	testutil.GitInit(t, dir)
 	expectNone(t, "RIA075", loadAt(t, dir))
 }
+
+func TestRIA072BrewThroughVariable(t *testing.T) {
+	dir := cloudRN(t, "#!/bin/sh\nBREW=\"$(command -v brew)\"\n\"$BREW\" install node cocoapods\n")
+	testutil.GitInit(t, dir)
+	f := expectOne(t, "RIA072", loadAt(t, dir))
+	if f.Line != 3 {
+		t.Fatalf("finding = %+v", f)
+	}
+}
+
+func TestRIA072BrewPrefixIsFine(t *testing.T) {
+	dir := cloudRN(t, "#!/bin/zsh\nBREW_PREFIX=\"$(brew --prefix 2>/dev/null || echo /usr/local)\"\ngem install cocoapods --user-install\n")
+	testutil.GitInit(t, dir)
+	expectNone(t, "RIA072", loadAt(t, dir))
+}
