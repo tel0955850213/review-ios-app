@@ -77,3 +77,17 @@ func TestIndexSkipsBundles(t *testing.T) {
 		t.Fatalf("Files() = %v", got)
 	}
 }
+
+func TestIndexSkipsHiddenDirs(t *testing.T) {
+	root := t.TempDir()
+	write(t, root, ".worktrees/copy/a.swift", "let a = 1\n")
+	write(t, root, ".github/workflows/ci.yml", "on: push\n")
+	write(t, root, "App/b.swift", "let b = 1\n")
+	ix, err := Build(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := ix.Files(); !reflect.DeepEqual(got, []string{"App/b.swift"}) {
+		t.Fatalf("Files() = %v", got)
+	}
+}

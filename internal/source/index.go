@@ -53,7 +53,7 @@ func Build(root string, ignore []string) (*Index, error) {
 		rel, _ := filepath.Rel(root, p)
 		rel = filepath.ToSlash(rel)
 		if d.IsDir() {
-			if p != root && (SkipDirs[d.Name()] || matchAny(ignore, rel+"/")) {
+			if p != root && (SkipDirs[d.Name()] || strings.HasPrefix(d.Name(), ".") || matchAny(ignore, rel+"/")) {
 				return filepath.SkipDir
 			}
 			return nil

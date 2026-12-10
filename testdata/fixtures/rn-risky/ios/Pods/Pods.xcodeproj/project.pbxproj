@@ -1,0 +1,16 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	objectVersion = 56;
+	objects = {
+		P1 /* Project object */ = {isa = PBXProject; targets = (T1 /* Pods-RnRisky */, ); };
+		T1 /* Pods-RnRisky */ = {isa = PBXNativeTarget; name = Pods-RnRisky; productName = Pods-RnRisky; productType = "com.apple.product-type.application"; buildConfigurationList = CL1; buildPhases = ( ); };
+		CL1 = {isa = XCConfigurationList; buildConfigurations = (BC1 /* Debug */, BC2 /* Release */, ); };
+		BC1 /* Debug */ = {isa = XCBuildConfiguration; name = Debug; buildSettings = { PRODUCT_NAME = "$(TARGET_NAME)"; }; };
+		BC2 /* Release */ = {isa = XCBuildConfiguration; name = Release; buildSettings = { INFOPLIST_FILE = Pods/Info.plist; }; };
+		RP1 /* Resources */ = {isa = PBXResourcesBuildPhase; files = (BF1 /* PrivacyInfo.xcprivacy in Resources */, ); };
+		BF1 = {isa = PBXBuildFile; fileRef = FR1 /* PrivacyInfo.xcprivacy */; };
+		FR1 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+	};
+	rootObject = P1 /* Project object */;
+}

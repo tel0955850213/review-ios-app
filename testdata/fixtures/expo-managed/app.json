@@ -1,0 +1,1 @@
+{ "expo": { "name": "Sample Trips", "ios": { "bundleIdentifier": "com.example.trips", "usesAppleSignIn": true, "infoPlist": { "NSLocationWhenInUseUsageDescription": "Show nearby trip stops on the map" } } } }
