@@ -121,3 +121,18 @@ func sortedKeys(m map[string]any) []string {
 	sort.Strings(out)
 	return out
 }
+
+// textExts adds localization and config files to code files for UI-text searches.
+var textExts = append(append([]string{}, codeExts...), ".strings", ".xcstrings", ".json")
+
+// textMatches returns non-test lines in code and localization files matching re.
+func textMatches(p *project.Project, re *regexp.Regexp) []Evidence {
+	var out []Evidence
+	for _, m := range p.Source.Search(re, textExts...) {
+		if isTestPath(m.File) || strings.HasSuffix(m.File, "package.json") || strings.HasSuffix(m.File, "app.json") {
+			continue
+		}
+		out = append(out, Evidence{File: m.File, Line: m.Line, What: re.FindString(m.Text)})
+	}
+	return out
+}
