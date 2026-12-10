@@ -1,4 +1,4 @@
-module github.com/review-ios-app/review-ios-app
+module github.com/tel0955850213/review-ios-app
 
 go 1.24
 

@@ -10,7 +10,7 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/review-ios-app/review-ios-app/internal/source"
+	"github.com/tel0955850213/review-ios-app/internal/source"
 )
 
 // Kind is the type of project that wraps the iOS app.

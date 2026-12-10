@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"github.com/review-ios-app/review-ios-app/internal/testutil"
+	"github.com/tel0955850213/review-ios-app/internal/testutil"
 )
 
 // Regressions found by running against real apps (all rewritten with fictional code).

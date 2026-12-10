@@ -1,9 +1,9 @@
 # review-ios-app
 
 <p align="center">
-  <a href="https://github.com/review-ios-app/review-ios-app/releases/latest"><img src="https://img.shields.io/github/v/release/review-ios-app/review-ios-app?style=for-the-badge&color=blue" alt="Latest Release"></a>
-  <a href="https://github.com/review-ios-app/review-ios-app/stargazers"><img src="https://img.shields.io/github/stars/review-ios-app/review-ios-app?style=for-the-badge" alt="GitHub Stars"></a>
-  <img src="https://img.shields.io/github/go-mod/go-version/review-ios-app/review-ios-app?style=for-the-badge&logo=go" alt="Go version">
+  <a href="https://github.com/tel0955850213/review-ios-app/releases/latest"><img src="https://img.shields.io/github/v/release/tel0955850213/review-ios-app?style=for-the-badge&color=blue" alt="Latest Release"></a>
+  <a href="https://github.com/tel0955850213/review-ios-app/stargazers"><img src="https://img.shields.io/github/stars/tel0955850213/review-ios-app?style=for-the-badge" alt="GitHub Stars"></a>
+  <img src="https://img.shields.io/github/go-mod/go-version/tel0955850213/review-ios-app?style=for-the-badge&logo=go" alt="Go version">
   <img src="https://img.shields.io/badge/License-MIT-yellow?style=for-the-badge" alt="License">
 </p>
 
@@ -52,7 +52,7 @@ Every rule comes from a real rejection or a real failed upload, rewritten withou
 
 ```bash
 # Go 1.24+
-go install github.com/review-ios-app/review-ios-app/cmd/review-ios-app@latest
+go install github.com/tel0955850213/review-ios-app/cmd/review-ios-app@latest
 
 # Homebrew (coming with the first release)
 # brew install review-ios-app/tap/review-ios-app
@@ -116,7 +116,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with: { go-version: stable }
-      - run: go install github.com/review-ios-app/review-ios-app/cmd/review-ios-app@latest
+      - run: go install github.com/tel0955850213/review-ios-app/cmd/review-ios-app@latest
       - run: review-ios-app --format sarif . > review-ios-app.sarif || true
       - uses: github/codeql-action/upload-sarif@v3
         with: { sarif_file: review-ios-app.sarif }

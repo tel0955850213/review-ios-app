@@ -3,7 +3,7 @@ package rules
 import (
 	"testing"
 
-	"github.com/review-ios-app/review-ios-app/internal/testutil"
+	"github.com/tel0955850213/review-ios-app/internal/testutil"
 )
 
 const purchaseCode = `import StoreKit

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/review-ios-app/review-ios-app/internal/testutil"
+	"github.com/tel0955850213/review-ios-app/internal/testutil"
 )
 
 func runCLI(args ...string) (int, string, string) {
