@@ -1,0 +1,6 @@
+{ "expo": { "name": "Sample Trips",
+  "plugins": [["expo-camera", { "cameraPermission": "Scan receipts to attach them to your trip expenses" }]],
+  "ios": { "bundleIdentifier": "com.example.trips", "usesAppleSignIn": true,
+    "config": { "usesNonExemptEncryption": false },
+    "privacyManifests": { "NSPrivacyAccessedAPITypes": [ { "NSPrivacyAccessedAPIType": "NSPrivacyAccessedAPICategoryUserDefaults", "NSPrivacyAccessedAPITypeReasons": ["CA92.1"] } ] },
+    "infoPlist": { "NSLocationWhenInUseUsageDescription": "Show nearby trip stops on the map" } } } }

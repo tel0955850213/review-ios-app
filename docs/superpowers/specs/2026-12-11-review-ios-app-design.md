@@ -188,5 +188,4 @@ report writers have golden-file tests; an end-to-end test runs the binary on fix
 ## Left to the builder
 
 Exact regexes and thresholds, the full capability→usage-key map, SARIF field mapping,
-fixture contents, colors. The GitHub owner/module path is a placeholder
-(`github.com/review-ios-app/review-ios-app`) until the owner picks the account.
+fixture contents, colors. Module path: `github.com/tel0955850213/review-ios-app`.

@@ -1,0 +1,10 @@
+name: Gen
+targets:
+  Gen:
+    type: application
+    platform: iOS
+    sources: [Gen]
+    info:
+      path: Gen/Info.plist
+      properties:
+        CFBundleDisplayName: Gen Sample
