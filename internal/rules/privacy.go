@@ -99,7 +99,7 @@ under 5.1.1(ii); a concrete example of the feature fixed it.`,
 }
 
 var ria003 = Meta{
-	ID: "RIA003", Title: "Export compliance not declared", Guideline: "Export compliance (submission blocker)",
+	ID: "RIA003", Title: "Export compliance not declared", Guideline: "Export compliance",
 	Severity: Warning, Confidence: High,
 	Explain: `Without ITSAppUsesNonExemptEncryption, every build waits in App Store Connect for a
 manual "Missing Compliance" answer before TestFlight or review can use it.
@@ -133,7 +133,7 @@ Fix: add an NSPrivacyAccessedAPITypes entry for the category with a valid reason
 }
 
 var ria042 = Meta{
-	ID: "RIA042", Title: "ATS disabled globally", Guideline: "App Transport Security justification",
+	ID: "RIA042", Title: "ATS disabled globally", Guideline: "ATS justification",
 	Severity: Warning, Confidence: High,
 	Explain: `NSAllowsArbitraryLoads = YES turns off HTTPS enforcement for every domain. Review asks
 for a justification and may reject it.
