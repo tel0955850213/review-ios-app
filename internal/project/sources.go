@@ -58,7 +58,39 @@ func (p *Project) loadExpo() {
 		p.diag("cannot parse app.json: %v", err)
 		return
 	}
-	ios := asMap(asMap(m["expo"])["ios"])
+	expo := asMap(m["expo"])
+	ios := asMap(expo["ios"])
+	p.ExpoPlugins = map[string]map[string]any{}
+	for _, pl := range asList(expo["plugins"]) {
+		switch v := pl.(type) {
+		case string:
+			p.ExpoPlugins[v] = map[string]any{}
+		case []any:
+			if len(v) > 0 {
+				opts := map[string]any{}
+				if len(v) > 1 {
+					opts = asMap(v[1])
+				}
+				p.ExpoPlugins[asString(v[0])] = opts
+			}
+		}
+	}
+	if v, ok := asMap(ios["config"])["usesNonExemptEncryption"].(bool); ok {
+		if _, exists := p.Info["ITSAppUsesNonExemptEncryption"]; !exists {
+			p.Info["ITSAppUsesNonExemptEncryption"] = v
+		}
+	}
+	if pm := asMap(ios["privacyManifests"]); pm != nil {
+		p.PrivacyManifests = append(p.PrivacyManifests, "app.json")
+		if p.PrivacyManifest == nil {
+			p.PrivacyManifest = pm
+		}
+		for _, e := range asList(pm["NSPrivacyAccessedAPITypes"]) {
+			if c := asString(asMap(e)["NSPrivacyAccessedAPIType"]); c != "" {
+				p.PrivacyAPICategories[c] = true
+			}
+		}
+	}
 	mergeInto(p.Info, asMap(ios["infoPlist"]))
 	mergeInto(p.Entitlements, asMap(ios["entitlements"]))
 	if v, _ := ios["usesAppleSignIn"].(bool); v {

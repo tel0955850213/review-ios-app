@@ -57,6 +57,7 @@ type Project struct {
 	PrivacyAPICategories      map[string]bool
 	Deps                      map[string]bool // lower-cased dependency names
 	XcodegenYML               map[string]any
+	ExpoPlugins               map[string]map[string]any // plugin name → options (Expo only)
 	Source                    *source.Index
 	Diagnostics               []string
 }

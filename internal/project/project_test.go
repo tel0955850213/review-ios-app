@@ -161,3 +161,16 @@ func TestMultipleAppsIsError(t *testing.T) {
 		t.Fatalf("err = %v", err)
 	}
 }
+
+func TestExpoPluginsAndConfig(t *testing.T) {
+	p := load(t, "expo-managed")
+	if got := p.ExpoPlugins["expo-camera"]["cameraPermission"]; got != "Scan receipts to attach them to your trip expenses" {
+		t.Fatalf("plugin options = %v", p.ExpoPlugins)
+	}
+	if v, ok := p.Info["ITSAppUsesNonExemptEncryption"].(bool); !ok || v {
+		t.Fatalf("usesNonExemptEncryption not mapped: %v", p.Info["ITSAppUsesNonExemptEncryption"])
+	}
+	if !p.PrivacyAPICategories["NSPrivacyAccessedAPICategoryUserDefaults"] || len(p.PrivacyManifests) != 1 {
+		t.Fatalf("expo privacyManifests not loaded: %v %v", p.PrivacyAPICategories, p.PrivacyManifests)
+	}
+}
