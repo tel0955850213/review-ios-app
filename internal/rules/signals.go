@@ -8,8 +8,36 @@ import (
 	"github.com/review-ios-app/review-ios-app/internal/project"
 )
 
-// codeExts are the source files rules search.
-var codeExts = []string{".swift", ".m", ".mm", ".h", ".js", ".jsx", ".ts", ".tsx", ".dart"}
+var (
+	nativeExts = []string{".swift", ".m", ".mm", ".h"}
+	jsExts     = []string{".js", ".jsx", ".ts", ".tsx"}
+)
+
+// codeExtsFor returns the source extensions that are app code for this kind of project,
+// so backend or tooling code that lives next to a native app is not scanned.
+func codeExtsFor(p *project.Project) []string {
+	out := append([]string{}, nativeExts...)
+	switch p.Kind {
+	case project.ReactNative, project.Expo:
+		out = append(out, jsExts...)
+	case project.Flutter:
+		out = append(out, ".dart")
+	}
+	return out
+}
+
+// textExtsFor adds localization files (and i18n JSON for JS/Flutter apps) to code files.
+func textExtsFor(p *project.Project) []string {
+	out := append(codeExtsFor(p), ".strings", ".xcstrings")
+	if p.Kind != project.Native && p.Kind != project.Xcodegen {
+		out = append(out, ".json")
+	}
+	return out
+}
+
+func isGenerated(f string) bool {
+	return strings.Contains(f, "GeneratedPluginRegistrant") || strings.HasSuffix(f, ".g.dart") || strings.HasSuffix(f, ".freezed.dart")
+}
 
 // Signal describes evidence that the app uses a capability.
 type Signal struct {
@@ -34,8 +62,8 @@ func isTestPath(f string) bool {
 // codeMatches returns non-test source lines matching re.
 func codeMatches(p *project.Project, re *regexp.Regexp) []Evidence {
 	var out []Evidence
-	for _, m := range p.Source.Search(re, codeExts...) {
-		if isTestPath(m.File) {
+	for _, m := range p.Source.Search(re, codeExtsFor(p)...) {
+		if isTestPath(m.File) || isGenerated(m.File) {
 			continue
 		}
 		out = append(out, Evidence{File: m.File, Line: m.Line, What: re.FindString(m.Text)})
@@ -113,6 +141,16 @@ func truthy(v any) bool {
 	return false
 }
 
+// inLiteral reports whether pattern word occurs inside a string literal or JSX text on line,
+// or the file is a localization table (where every value is user-visible).
+func inLiteral(file, line, word string) bool {
+	if strings.HasSuffix(file, ".strings") || strings.HasSuffix(file, ".xcstrings") || strings.HasSuffix(file, ".json") {
+		return true
+	}
+	lit := regexp.MustCompile(`["'][^"']*` + word + `[^"']*["']|>[^<{]*` + word + `[^<]*<`)
+	return lit.MatchString(line)
+}
+
 func sortedKeys(m map[string]any) []string {
 	out := make([]string, 0, len(m))
 	for k := range m {
@@ -122,14 +160,11 @@ func sortedKeys(m map[string]any) []string {
 	return out
 }
 
-// textExts adds localization and config files to code files for UI-text searches.
-var textExts = append(append([]string{}, codeExts...), ".strings", ".xcstrings", ".json")
-
 // textMatches returns non-test lines in code and localization files matching re.
 func textMatches(p *project.Project, re *regexp.Regexp) []Evidence {
 	var out []Evidence
-	for _, m := range p.Source.Search(re, textExts...) {
-		if isTestPath(m.File) || strings.HasSuffix(m.File, "package.json") || strings.HasSuffix(m.File, "app.json") {
+	for _, m := range p.Source.Search(re, textExtsFor(p)...) {
+		if isTestPath(m.File) || isGenerated(m.File) || strings.HasSuffix(m.File, "package.json") || strings.HasSuffix(m.File, "app.json") {
 			continue
 		}
 		out = append(out, Evidence{File: m.File, Line: m.Line, What: re.FindString(m.Text)})

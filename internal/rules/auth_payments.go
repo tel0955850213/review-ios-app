@@ -18,15 +18,16 @@ var (
 	}
 	signUpCode     = re(`createUser|createUserWithEmail|\bsignUp\(|auth\.signUp|registerUser|createAccount\(`)
 	deleteAccount  = re(`(?i)deleteUser|deleteAccount|delete_account|deleteMyAccount|auth\.admin\.deleteUser|user\.delete\(|currentUser\??\.delete\(|delete\s+(my\s+)?account|刪除帳號|删除账号|刪除帳戶|删除账户|アカウント削除`)
-	unlockCodes    = re(`(?i)(promo|redeem|redemption|activation|coupon)\s*code|license\s*key|優惠碼|兌換碼|优惠码|兑换码|序號`)
+	unlockWord     = `(?i)((promo|redeem|redemption|activation|coupon)\s*code|license\s*key|優惠碼|兌換碼|啟用碼|优惠码|兑换码|激活码)`
+	unlockCodes    = re(unlockWord)
 	offerCodeSheet = re(`presentOfferCodeRedeemSheet|presentCodeRedemptionSheet|offerCodeRedemption`)
 	purchases      = Signal{
 		Code: re(`Product\.products|SKProductsRequest|Purchases\.(shared|configure|purchase)|requestPurchase|requestSubscription|InAppPurchase\.instance|SubscriptionStoreView`),
 		Deps: []string{"react-native-purchases", "react-native-iap", "purchases_flutter", "in_app_purchase", "expo-in-app-purchases", "revenuecat", "purchases-ios", "purchases-ios-spm"},
 	}
-	subscriptionHint = re(`(?i)subscri|autoRenew|renewable`)
-	termsLink        = re(`(?i)terms\s+of\s+(use|service)|\beula\b|apple\.com/legal/internet-services/itunes/dev/stdeula|使用條款|服務條款|使用条款|服务条款`)
-	privacyLink      = re(`(?i)privacy\s+policy|隱私權政策|隱私政策|隐私政策`)
+	subscriptionHint = re(`(?i)(^|[^a-z])subscri|autoRenew|auto-renew|renewable|subscriptionPeriod`)
+	termsLink        = re(`(?i)terms\s+of\s+(use|service)|\beula\b|stdeula|terms\.html|/terms\b|>\s*terms\s*<|["']terms["']|使用條款|服務條款|使用条款|服务条款`)
+	privacyLink      = re(`(?i)privacy\s+policy|privacy\.html|/privacy\b|>\s*privacy\s*<|["']privacy["']|隱私權政策|隱私政策|隐私政策`)
 	restoreCall      = re(`restorePurchases|AppStore\.sync|restoreCompletedTransactions|restoreTransactions|getAvailablePurchases|SubscriptionStoreView`)
 )
 
@@ -120,7 +121,12 @@ func init() {
 	}})
 
 	register(Rule{Meta: ria020, Check: func(p *project.Project) []Finding {
-		m := textMatches(p, unlockCodes)
+		var m []Evidence
+		for _, ev := range textMatches(p, unlockCodes) {
+			if inLiteral(ev.File, lineText(p, ev), unlockWord) {
+				m = append(m, ev)
+			}
+		}
 		if len(m) == 0 || len(codeMatches(p, offerCodeSheet)) > 0 {
 			return nil
 		}
@@ -130,7 +136,7 @@ func init() {
 
 	register(Rule{Meta: ria021, Check: func(p *project.Project) []Finding {
 		ev, ok := usage(p, purchases)
-		if !ok || (len(textMatches(p, subscriptionHint)) == 0 && !p.HasDep("react-native-purchases", "purchases_flutter", "revenuecat", "purchases-ios")) {
+		if !ok || len(textMatches(p, subscriptionHint)) == 0 {
 			return nil
 		}
 		var missing []string
@@ -152,8 +158,13 @@ func init() {
 		if !ok || len(codeMatches(p, restoreCall)) > 0 {
 			return nil
 		}
-		return []Finding{ria022.finding(fmt.Sprintf("sells in-app purchases (%s) but no restore-purchases call was found", ev.What),
-			"Add a Restore Purchases button (AppStore.sync() / restorePurchases()).", ev.File, ev.Line)}
+		f := ria022.finding(fmt.Sprintf("sells in-app purchases (%s) but no restore-purchases call was found", ev.What),
+			"Add a Restore Purchases button (AppStore.sync() / restorePurchases()).", ev.File, ev.Line)
+		if len(textMatches(p, subscriptionHint)) == 0 {
+			f.Severity = Warning
+			f.Message += " (required for subscriptions and non-consumables, not for consumables)"
+		}
+		return []Finding{f}
 	}})
 }
 

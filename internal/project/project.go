@@ -109,10 +109,15 @@ func Load(path string, ignore []string) (*Project, error) {
 		p.Prefix = filepath.ToSlash(rel)
 	}
 	p.Kind = detectKind(root)
-	if p.Source, err = source.Build(root, ignore); err != nil {
+	nested := nestedApps(root)
+	idxIgnore := append([]string{}, ignore...)
+	for rel := range nested {
+		idxIgnore = append(idxIgnore, filepath.ToSlash(rel)+"/**")
+	}
+	if p.Source, err = source.Build(root, idxIgnore); err != nil {
 		return nil, err
 	}
-	files := collect(root)
+	files := collect(root, nested)
 	for _, pbx := range files.pbxproj {
 		p.loadPbxproj(pbx)
 	}
@@ -129,15 +134,52 @@ func skipDir(name string) bool {
 	return source.SkipDirs[name] || (strings.HasPrefix(name, ".") && name != ".")
 }
 
-// collect finds the project files the model needs (absolute paths).
-func collect(root string) collected {
+// isIndependentAppDir reports whether dir holds its own React Native, Expo or Flutter app.
+func isIndependentAppDir(dir string) bool {
+	if b, err := os.ReadFile(filepath.Join(dir, "pubspec.yaml")); err == nil && strings.Contains(string(b), "flutter") {
+		return true
+	}
+	if b, err := os.ReadFile(filepath.Join(dir, "package.json")); err == nil {
+		s := string(b)
+		if strings.Contains(s, `"react-native"`) || strings.Contains(s, `"expo"`) {
+			return true
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "app.json"))
+	return err == nil && strings.Contains(string(b), `"expo"`)
+}
+
+// nestedApps returns directories (relative to root) that contain a separate app, e.g. mobile/
+// with a React Native app next to a native Xcode project. Their files belong to that app.
+func nestedApps(root string) map[string]bool {
+	out := map[string]bool{}
+	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || !d.IsDir() || p == root {
+			return nil
+		}
+		if skipDir(d.Name()) {
+			return filepath.SkipDir
+		}
+		if isIndependentAppDir(p) {
+			rel, _ := filepath.Rel(root, p)
+			out[rel] = true
+			return filepath.SkipDir
+		}
+		return nil
+	})
+	return out
+}
+
+// collect finds the project files the model needs (absolute paths), skipping nested apps.
+func collect(root string, nested map[string]bool) collected {
 	var c collected
 	_ = filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
 		if err != nil {
 			return nil
 		}
 		if d.IsDir() {
-			if p != root && skipDir(d.Name()) {
+			rel, _ := filepath.Rel(root, p)
+			if p != root && (skipDir(d.Name()) || nested[rel]) {
 				return filepath.SkipDir
 			}
 			return nil

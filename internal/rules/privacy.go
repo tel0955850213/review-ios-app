@@ -110,10 +110,11 @@ Fix: if the app only uses HTTPS / Apple crypto, add ITSAppUsesNonExemptEncryptio
 
 var ria004 = Meta{
 	ID: "RIA004", Title: "Privacy manifest missing", Guideline: "ITMS-91053",
-	Severity: Error, Confidence: High,
+	Severity: Warning, Confidence: High,
 	Explain: `Apps that call "required reason" APIs (UserDefaults, file timestamps, system boot
 time, disk space, active keyboards) must ship a PrivacyInfo.xcprivacy at the root of
-the app bundle. Missing or unbundled manifests get ITMS-91053 or an invalid binary.
+the app bundle. Apple emails ITMS-91053 for missing declarations and has said such
+uploads can be refused; enforcement has varied, which is why this is a warning.
 
 Fix: add PrivacyInfo.xcprivacy to the app target (Copy Bundle Resources) and declare
 NSPrivacyAccessedAPITypes with approved reasons (UserDefaults: CA92.1).
@@ -147,8 +148,7 @@ type apiCategory struct {
 
 var requiredReasonAPIs = []apiCategory{
 	{"NSPrivacyAccessedAPICategoryUserDefaults", Signal{
-		Code: re(`UserDefaults|NSUserDefaults|@AppStorage|AsyncStorage|SharedPreferences|MMKV`),
-		Deps: []string{"@react-native-async-storage/async-storage", "react-native-mmkv", "shared_preferences"}}},
+		Code: re(`UserDefaults|NSUserDefaults|@AppStorage`)}},
 	{"NSPrivacyAccessedAPICategoryFileTimestamp", Signal{
 		Code: re(`\.creationDate\b|\.modificationDate\b|contentModificationDateKey|creationDateKey|NSFileCreationDate|NSFileModificationDate`)}},
 	{"NSPrivacyAccessedAPICategorySystemBootTime", Signal{Code: re(`systemUptime|mach_absolute_time`)}},
@@ -230,10 +230,8 @@ func init() {
 					"Add PrivacyInfo.xcprivacy to the app target and declare NSPrivacyAccessedAPITypes with approved reasons.", ev.File, ev.Line)}
 			}
 		}
-		f := ria004.finding("no PrivacyInfo.xcprivacy found; most apps and their SDKs need one",
-			"Add PrivacyInfo.xcprivacy to the app target (Expo: ios.privacyManifests in app.json).", infoFile(p), 0)
-		f.Severity = Warning
-		return []Finding{f}
+		return []Finding{ria004.finding("no PrivacyInfo.xcprivacy found; most apps need one",
+			"Add PrivacyInfo.xcprivacy to the app target (Expo: ios.privacyManifests in app.json).", infoFile(p), 0)}
 	}})
 
 	register(Rule{Meta: ria005, Check: func(p *project.Project) []Finding {

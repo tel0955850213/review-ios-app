@@ -174,3 +174,37 @@ func TestExpoPluginsAndConfig(t *testing.T) {
 		t.Fatalf("expo privacyManifests not loaded: %v %v", p.PrivacyAPICategories, p.PrivacyManifests)
 	}
 }
+
+func TestNestedIndependentAppIsExcluded(t *testing.T) {
+	root := t.TempDir()
+	copyTree(t, fixture("native-clean"), root)
+	copyTree(t, fixture("rn-risky"), filepath.Join(root, "mobile"))
+	writeFile(t, filepath.Join(root, "mobile", "ios", "Podfile.lock"), "PODS:\n  - RevenueCat (5.0.0)\n\nDEPENDENCIES:\n")
+	p, err := Load(root, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p.Kind != Native || p.Prefix != "" {
+		t.Fatalf("Kind=%q Prefix=%q", p.Kind, p.Prefix)
+	}
+	if p.HasDep("revenuecat") || p.HasDep("react-native-vision-camera") {
+		t.Fatalf("nested app deps leaked: %v", p.Deps)
+	}
+	for _, f := range p.Source.Files() {
+		if strings.HasPrefix(f, "mobile/") {
+			t.Fatalf("nested app file indexed: %s", f)
+		}
+	}
+	for _, tg := range p.Targets {
+		if tg.Name == "RnRisky" {
+			t.Fatal("nested app target loaded")
+		}
+	}
+}
+
+func TestReactNativeKeepsItsIOSFolder(t *testing.T) {
+	p := load(t, "rn-risky")
+	if len(p.Targets) != 1 || p.Targets[0].Name != "RnRisky" {
+		t.Fatalf("Targets = %+v", p.Targets)
+	}
+}

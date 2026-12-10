@@ -11,9 +11,8 @@ import (
 
 var (
 	permissionRequest = re(`requestAccess|requestAuthorization|requestWhenInUseAuthorization|requestAlwaysAuthorization|requestRecordPermission|requestTrackingAuthorization|PermissionsAndroid|Permissions\.request|requestPermission|request(Foreground|Background|Camera|Media|Microphone)?PermissionsAsync|Permission\.\w+\.request`)
-	dismissButton     = re(`(?i)["'](not now|maybe later|later|skip|no thanks)["']|稍後|以後再說|暫不|稍后|以后再说|暂不`)
+	dismissButton     = re(`(?i)["'](not now|maybe later|later|skip|no thanks|稍後|稍後再說|以後再說|暫不|稍后|稍后再说|以后再说|暂不)["']`)
 	placeholderWord   = `(?i)(lorem ipsum|coming soon|test account|敬請期待|即將推出|敬请期待|即将推出|\bTODO\b)`
-	placeholderInStr  = re(`["'][^"']*` + placeholderWord + `[^"']*["']|>[^<{]*` + placeholderWord + `[^<]*<`)
 	placeholderAny    = re(placeholderWord)
 	devEndpoint       = re(`https?://(localhost|127\.0\.0\.1|10\.0\.2\.2|0\.0\.0\.0)\b|[a-z0-9-]+\.ngrok(-free)?\.(io|app|dev)`)
 	devOnlyLine       = re(`__DEV__|kDebugMode|#if DEBUG|isDebug|DEBUG`)
@@ -124,12 +123,8 @@ func init() {
 
 	register(Rule{Meta: ria040, Check: func(p *project.Project) []Finding {
 		var out []Finding
-		for _, m := range p.Source.Search(placeholderAny, textExts...) {
-			if isTestPath(m.File) || strings.HasSuffix(m.File, ".json") {
-				continue
-			}
-			ext := path.Ext(m.File)
-			if ext != ".strings" && ext != ".xcstrings" && !placeholderInStr.MatchString(m.Text) {
+		for _, m := range p.Source.Search(placeholderAny, textExtsFor(p)...) {
+			if isTestPath(m.File) || isGenerated(m.File) || strings.HasSuffix(m.File, ".json") || !inLiteral(m.File, m.Text, placeholderWord) {
 				continue
 			}
 			out = append(out, ria040.finding(fmt.Sprintf("user-visible text contains %q", placeholderAny.FindString(m.Text)),

@@ -69,7 +69,7 @@ func TestRIA003(t *testing.T) {
 
 func TestRIA004(t *testing.T) {
 	f := expectOne(t, "RIA004", loadFixture(t, "native-risky"))
-	if f.Severity != Error || !strings.Contains(f.Message, "UserDefaults") {
+	if f.Severity != Warning || !strings.Contains(f.Message, "UserDefaults") {
 		t.Fatalf("finding = %+v", f)
 	}
 	expectNone(t, "RIA004", loadFixture(t, "native-clean"))
