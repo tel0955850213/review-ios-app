@@ -12,7 +12,8 @@ import (
 )
 
 var (
-	brewInstall = regexp.MustCompile(`^\s*[^#]*\bbrew\s+install\b`)
+	// matches `brew install`, `"$BREW" install`, `${BREW} install`, `$(command -v brew) install`
+	brewInstall = regexp.MustCompile(`(?i)^\s*[^#]*\bbrew\b[^\s]*\s+install\b`)
 	envUsage    = re(`process\.env\.(EXPO_PUBLIC_|REACT_NATIVE_)\w+|from\s+['"]@env['"]|react-native-config|react-native-dotenv`)
 	envMention  = regexp.MustCompile(`\.env\b|EXPO_PUBLIC_`)
 )
