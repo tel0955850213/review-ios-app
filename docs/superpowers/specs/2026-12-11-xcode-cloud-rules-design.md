@@ -22,7 +22,7 @@ Non-Cloud projects get no findings from them. Checks that need git use one
 | RIA072 | ci_scripts use Homebrew | W | `brew install` in `ci_scripts/*.sh` (Homebrew stopped shipping bottles for Cloud's Intel runners; installs compile from source and fail) |
 | RIA073 | CI script not executable or not committed | E | `ci_*.sh` tracked without mode 100755, or not tracked |
 | RIA074 | Podfile.lock not committed | W | `Podfile` present, `Podfile.lock` missing or untracked |
-| RIA075 | .env missing in Xcode Cloud | E | RN/Expo code reads `EXPO_PUBLIC_*` / `@env` / `react-native-config`, `.env` is not tracked, and no ci script writes it → production builds ship without the values |
+| RIA075 | .env missing in Xcode Cloud | W | RN/Expo code reads `EXPO_PUBLIC_*` / `@env` / `react-native-config`, `.env` is not tracked, and no ci script writes it → production builds ship without the values |
 
 ## Approaches considered
 - Parse .gitignore ourselves vs ask git: **ask git** (exact semantics, nested ignores, one fast call).
