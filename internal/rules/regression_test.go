@@ -58,3 +58,21 @@ func TestGeneratedPluginRegistrantIgnored(t *testing.T) {
 		}
 	}
 }
+
+func TestCodeSearchKeepsFilesNamedLatest(t *testing.T) {
+	dir := testutil.CopyFixture(t, "native-clean")
+	testutil.Write(t, dir, "Sample/LatestFeed.swift", "import CoreLocation\nlet m = CLLocationManager()\n")
+	f := expectOne(t, "RIA001", loadAt(t, dir))
+	if f.File != "Sample/LatestFeed.swift" {
+		t.Fatalf("finding = %+v", f)
+	}
+	testutil.Write(t, dir, "Sample/LatestFeed.swift", "let x = 1\n")
+	testutil.Write(t, dir, "SampleTests/LocationTests.swift", "let m = CLLocationManager()\n")
+	expectNone(t, "RIA001", loadAt(t, dir))
+}
+
+func TestCommentsAreNotEvidence(t *testing.T) {
+	dir := testutil.CopyFixture(t, "native-clean")
+	testutil.Write(t, dir, "Sample/Old.swift", "// Removed CLLocationManager in v2\n/* HKHealthStore is gone */\n   * CNContactStore note\n")
+	expectNone(t, "RIA001", loadAt(t, dir))
+}

@@ -53,17 +53,40 @@ type Evidence struct {
 	FromDep    bool
 }
 
+var testDirs = map[string]bool{"test": true, "tests": true, "__tests__": true, "spec": true, "specs": true,
+	"__mocks__": true, "mocks": true, "preview content": true, "integration_test": true}
+
+var testFileSuffixes = []string{"tests.swift", "test.swift", "tests.m", "test.m", ".test.ts", ".test.tsx",
+	".test.js", ".test.jsx", ".spec.ts", ".spec.tsx", ".spec.js", "_test.dart"}
+
+// isTestPath reports whether f is test or mock code (by directory or file-name convention).
 func isTestPath(f string) bool {
-	l := strings.ToLower(f)
-	return strings.Contains(l, "test") || strings.Contains(l, "/spec/") || strings.HasSuffix(l, ".spec.ts") ||
-		strings.Contains(l, "/mock") || strings.Contains(l, "preview content")
+	parts := strings.Split(strings.ToLower(f), "/")
+	for _, d := range parts[:len(parts)-1] {
+		if testDirs[d] || strings.HasSuffix(d, "tests") {
+			return true
+		}
+	}
+	name := parts[len(parts)-1]
+	for _, suf := range testFileSuffixes {
+		if strings.HasSuffix(name, suf) {
+			return true
+		}
+	}
+	return false
+}
+
+// isComment reports whether a source line is only a comment.
+func isComment(line string) bool {
+	t := strings.TrimSpace(line)
+	return strings.HasPrefix(t, "//") || strings.HasPrefix(t, "/*") || strings.HasPrefix(t, "*")
 }
 
 // codeMatches returns non-test source lines matching re.
 func codeMatches(p *project.Project, re *regexp.Regexp) []Evidence {
 	var out []Evidence
 	for _, m := range p.Source.Search(re, codeExtsFor(p)...) {
-		if isTestPath(m.File) || isGenerated(m.File) {
+		if isTestPath(m.File) || isGenerated(m.File) || isComment(m.Text) {
 			continue
 		}
 		out = append(out, Evidence{File: m.File, Line: m.Line, What: re.FindString(m.Text)})
