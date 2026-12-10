@@ -4,6 +4,7 @@ package testutil
 import (
 	"io/fs"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
 	"testing"
@@ -55,4 +56,30 @@ func Write(t *testing.T, root, rel, content string) {
 // Plist wraps dict body XML in a plist document.
 func Plist(body string) string {
 	return `<?xml version="1.0" encoding="UTF-8"?><plist version="1.0"><dict>` + body + `</dict></plist>`
+}
+
+// GitInit makes dir a git repo and commits the given paths (all files when none are given).
+func GitInit(t *testing.T, dir string, paths ...string) {
+	t.Helper()
+	git := func(args ...string) {
+		cmd := exec.Command("git", append([]string{"-C", dir, "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"}, args...)...)
+		cmd.Env = append(os.Environ(), "GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	git("init", "-q")
+	if len(paths) == 0 {
+		paths = []string{"."}
+	}
+	git(append([]string{"add", "--"}, paths...)...)
+	git("commit", "-q", "-m", "init", "--allow-empty")
+}
+
+// Chmod sets the mode of root/rel.
+func Chmod(t *testing.T, root, rel string, mode os.FileMode) {
+	t.Helper()
+	if err := os.Chmod(filepath.Join(root, rel), mode); err != nil {
+		t.Fatal(err)
+	}
 }

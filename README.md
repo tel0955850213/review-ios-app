@@ -67,7 +67,7 @@ review-ios-app explain RIA010  # why Apple rejects it and how to fix it
 review-ios-app rules           # list every rule
 ```
 
-No Xcode, no Apple ID, no network. It runs on macOS and Linux.
+No Xcode, no Apple ID, no network. It runs on macOS and Linux (the Xcode Cloud checks also use `git`).
 
 ### 3. Read the exit code
 
@@ -97,6 +97,21 @@ No Xcode, no Apple ID, no network. It runs on macOS and Linux.
 | RIA042 | ATS | `NSAllowsArbitraryLoads = YES` |
 | RIA050 | 2.4.5(i) | Entitlements (HealthKit, push, sandbox access…) the code never uses |
 | RIA060 | — | xcodegen projects that silently ship as version 1.0 (1) |
+
+### Xcode Cloud checks
+
+These run only when the project uses Xcode Cloud (`xcshareddata/xcodecloud/` or `ci_scripts/`).
+Each one stops a Cloud run that would fail — still burning a build number and compute hours —
+or ship a broken build.
+
+| Rule | What it catches |
+|---|---|
+| RIA070 | `.xcodeproj` / `.xcworkspace` git-ignored or never committed ("Workspace does not exist" after 20 seconds) |
+| RIA071 | No shared scheme committed |
+| RIA072 | `brew install` in `ci_scripts` (Homebrew now compiles from source on Cloud's Intel runners) |
+| RIA073 | `ci_post_clone.sh` not committed or missing the executable bit, so Cloud silently skips it |
+| RIA074 | `Podfile.lock` not committed |
+| RIA075 | React Native / Expo code reads `EXPO_PUBLIC_*` or `@env`, but `.env` never reaches the Cloud build (blank screen in production) |
 
 Rules marked *heuristic* in `review-ios-app rules` are warnings by default: they point at
 something a reviewer is likely to question, not a certainty.

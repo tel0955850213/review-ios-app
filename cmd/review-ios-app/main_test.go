@@ -91,7 +91,7 @@ func TestMonorepoPathsArePrefixed(t *testing.T) {
 
 func TestRulesAndExplain(t *testing.T) {
 	code, out, _ := runCLI("rules")
-	if code != 0 || strings.Count(out, "RIA0") != 16 {
+	if code != 0 || strings.Count(out, "RIA0") != 22 {
 		t.Fatalf("rules: code=%d out=%s", code, out)
 	}
 	if code, out, _ := runCLI("explain", "RIA010"); code != 0 || !strings.Contains(out, "4.8") {
