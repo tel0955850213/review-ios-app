@@ -117,6 +117,9 @@ func Load(path string, ignore []string) (*Project, error) {
 	if p.Source, err = source.Build(root, idxIgnore); err != nil {
 		return nil, err
 	}
+	for _, rel := range sortedSet(nested) {
+		p.diag("skipped %s: it is a separate app; scan it on its own", filepath.ToSlash(rel))
+	}
 	files := collect(root, nested)
 	for _, pbx := range files.pbxproj {
 		p.loadPbxproj(pbx)
@@ -320,6 +323,15 @@ func (p *Project) rel(abs string) string {
 
 func (p *Project) diag(format string, args ...any) {
 	p.Diagnostics = append(p.Diagnostics, fmt.Sprintf(format, args...))
+}
+
+func sortedSet(m map[string]bool) []string {
+	out := make([]string, 0, len(m))
+	for k := range m {
+		out = append(out, k)
+	}
+	sort.Strings(out)
+	return out
 }
 
 func mergeInto(dst map[string]any, src map[string]any) {

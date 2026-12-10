@@ -187,6 +187,9 @@ func TestNestedIndependentAppIsExcluded(t *testing.T) {
 	if p.Kind != Native || p.Prefix != "" {
 		t.Fatalf("Kind=%q Prefix=%q", p.Kind, p.Prefix)
 	}
+	if len(p.Diagnostics) != 1 || !strings.Contains(p.Diagnostics[0], "mobile") {
+		t.Fatalf("Diagnostics = %v", p.Diagnostics)
+	}
 	if p.HasDep("revenuecat") || p.HasDep("react-native-vision-camera") {
 		t.Fatalf("nested app deps leaked: %v", p.Deps)
 	}
